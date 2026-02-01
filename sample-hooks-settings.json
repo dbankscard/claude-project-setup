@@ -1,0 +1,53 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-bash.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/lint-on-save.sh",
+            "async": true,
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "Evaluate if this Bash command is safe to auto-approve: $ARGUMENTS\n\nALLOW these patterns:\n- npm/yarn/pnpm commands\n- git commands (except push --force)\n- ls, cat, grep, find\n- pytest, jest, vitest\n- make, cargo, go build\n\nBLOCK these patterns:\n- rm -rf (except node_modules, dist, build)\n- sudo anything\n- curl/wget piped to bash\n- commands touching ~/.ssh, ~/.aws, ~/.env\n- dd, mkfs, fdisk\n\nReturn {\"ok\": true} to auto-approve or {\"ok\": false, \"reason\": \"...\"} to show the permission dialog.",
+            "model": "haiku",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "Review this session: $ARGUMENTS\n\nCheck if:\n1. All requested tasks are complete\n2. No errors remain unaddressed\n3. Tests pass (if applicable)\n\nReturn {\"ok\": true} to allow Claude to stop, or {\"ok\": false, \"reason\": \"...\"} to continue working.",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
